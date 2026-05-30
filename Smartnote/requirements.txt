@@ -1,0 +1,5 @@
+fastapi==0.104.1       # Web framework chính để xây dựng các API endpoints
+uvicorn==0.24.0.post1  # ASGI Server dùng để chạy và vận hành ứng dụng FastAPI
+pydantic==2.5.2        # Thư viện xác thực và quản lý cấu trúc dữ liệu (Schema)
+pymysql==1.1.0         # Driver giúp Python kết nối và truy vấn cơ sở dữ liệu MySQL
+cryptography==41.0.7   # Hỗ trợ mã hóa và thiết lập kết nối bảo mật (SSL/TLS) tới Database

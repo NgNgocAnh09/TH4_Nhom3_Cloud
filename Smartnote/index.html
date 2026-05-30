@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Note</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; padding: 20px; margin: 0; }
+        .container { display: flex; gap: 20px; max-width: 1200px; margin: 0 auto; }
+        .form-box, .list-box, .auth-box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .auth-box { max-width: 400px; margin: 50px auto; text-align: center; }
+        input, textarea, select, button { width: 100%; margin-bottom: 15px; padding: 12px; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; font-size: 14px; }
+        button { background: #3498db; color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:hover { background: #2980b9; }
+        .form-box, .list-box { width: 50%; }
+        .filter-section { margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        .filter-section select { margin-bottom: 0; width: auto; min-width: 200px; }
+        .note-card { border-left: 4px solid #3498db; padding: 15px; margin-bottom: 12px; background: #f9f9f9; border-radius: 4px; position: relative; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .note-card b { font-size: 16px; color: #2c3e50; display: block; margin-bottom: 5px; padding-right: 120px; }
+        .note-card p { font-size: 14px; color: #555; margin-top: 5px; white-space: pre-wrap; }
+        .category-tag { display: inline-block; background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .action-buttons { position: absolute; right: 15px; top: 15px; display: flex; gap: 5px; }
+        .btn-action { width: auto; padding: 6px 12px; font-size: 12px; margin: 0; border-radius: 4px; }
+        .btn-edit { background: #f1c40f; color: #333; }
+        .btn-delete { background: #e74c3c; }
+        .btn-cancel { background: #95a5a6; margin-top: -5px; }
+        .nav-bar { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto 20px auto; background: white; padding: 15px 20px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .nav-bar button { width: auto; margin: 0; background: #e74c3c; }
+        @media (max-width: 768px) {
+            .container { flex-direction: column; }
+            .form-box, .list-box { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="authSection">
+        <div class="auth-box">
+            <h2 id="authTitle" style="color: #2c3e50;">Đăng Nhập</h2>
+            <form id="authForm" onsubmit="handleAuth(event)">
+                <input type="text" id="authName" placeholder="Tên hiển thị (Chỉ dành cho Đăng ký)" style="display: none;">
+                <input type="email" id="authEmail" placeholder="Email" required>
+                <input type="password" id="authPassword" placeholder="Mật khẩu" required>
+                <button type="submit" id="authBtn">Đăng Nhập</button>
+            </form>
+            <p style="font-size: 14px; color: #555;">
+                <span id="authToggleText">Chưa có tài khoản?</span> 
+                <a href="#" onclick="toggleAuthMode()" style="color: #3498db; font-weight: bold;">Đăng ký ngay</a>
+            </p>
+        </div>
+    </div>
+
+    <div id="appSection" style="display: none;">
+        <div class="nav-bar">
+            <h2 style="margin: 0; color: #2c3e50;">📝 Smart Note</h2>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <span id="welcomeText" style="font-weight: bold; color: #3498db;"></span>
+                <button onclick="logout()">Đăng xuất</button>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="form-box">
+                <h3 id="formTitle">Tạo Ghi Chú Mới</h3>
+                <input type="text" id="title" placeholder="Tiêu đề ghi chú..." required>
+                <label style="font-size: 13px; font-weight: bold; color: #555; display: block; margin-bottom: 5px;">Thể loại:</label>
+                <select id="categorySelect"><option value="">-- Không phân loại --</option></select>
+                <textarea id="content" placeholder="Nội dung ghi chú..." rows="6"></textarea>
+                <button id="btnSubmit" onclick="handleSubmit()">Lưu Ghi Chú</button>
+                <button id="btnCancel" class="btn-cancel" style="display: none;" onclick="resetForm()">Hủy sửa</button>
+            </div>
+
+            <div class="list-box">
+                <div class="filter-section">
+                    <label style="font-weight: bold; color: #333;">Lọc:</label>
+                    <select id="filterCategory" onchange="loadNotes()"><option value="">Tất cả ghi chú</option></select>
+                </div>
+                <h3>Danh Sách Ghi Chú</h3>
+                <div id="notes">Đang tải dữ liệu...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- QUẢN LÝ TRẠNG THÁI ---
+        let currentEditNoteId = null;
+        let isLoginMode = true;
+
+        // Lấy thông tin user đang đăng nhập từ bộ nhớ trình duyệt
+        function getLoggedUser() {
+            const uid = localStorage.getItem('user_id');
+            const uname = localStorage.getItem('display_name');
+            return uid ? { id: parseInt(uid), name: uname } : null;
+        }
+
+        // --- AUTHENTICATION (ĐĂNG NHẬP / ĐĂNG KÝ) ---
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode;
+            document.getElementById('authTitle').textContent = isLoginMode ? "Đăng Nhập" : "Đăng Ký Tài Khoản";
+            document.getElementById('authBtn').textContent = isLoginMode ? "Đăng Nhập" : "Đăng Ký";
+            document.getElementById('authName').style.display = isLoginMode ? "none" : "block";
+            document.getElementById('authName').required = !isLoginMode;
+            document.getElementById('authToggleText').textContent = isLoginMode ? "Chưa có tài khoản?" : "Đã có tài khoản?";
+            document.querySelector('#authSection a').textContent = isLoginMode ? "Đăng ký ngay" : "Đăng nhập";
+        }
+
+        async function handleAuth(e) {
+            e.preventDefault();
+            const email = document.getElementById('authEmail').value;
+            const password = document.getElementById('authPassword').value;
+            const displayName = document.getElementById('authName').value;
+
+            const endpoint = isLoginMode ? '/login' : '/register';
+            const payload = { email: email, password: password, display_name: displayName };
+
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    if (isLoginMode) {
+                        // Đăng nhập thành công -> Lưu vào LocalStorage
+                        localStorage.setItem('user_id', data.user_id);
+                        localStorage.setItem('display_name', data.display_name);
+                        checkAuthState();
+                    } else {
+                        alert("Đăng ký thành công! Vui lòng đăng nhập.");
+                        toggleAuthMode();
+                        document.getElementById('authForm').reset();
+                    }
+                } else {
+                    alert('Lỗi: ' + data.detail);
+                }
+            } catch (error) {
+                alert('Lỗi kết nối máy chủ!');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('user_id');
+            localStorage.removeItem('display_name');
+            checkAuthState();
+        }
+
+        // Kiểm tra xem đã đăng nhập chưa để hiển thị màn hình tương ứng
+        function checkAuthState() {
+            const user = getLoggedUser();
+            if (user) {
+                document.getElementById('authSection').style.display = 'none';
+                document.getElementById('appSection').style.display = 'block';
+                document.getElementById('welcomeText').textContent = `👋 Xin chào, ${user.name}`;
+                initApp(); // Nạp dữ liệu ứng dụng
+            } else {
+                document.getElementById('authSection').style.display = 'block';
+                document.getElementById('appSection').style.display = 'none';
+            }
+        }
+
+        // --- CÁC HÀM XỬ LÝ ỨNG DỤNG CHÍNH ---
+        async function loadCategories() {
+            try {
+                const res = await fetch('/categories');
+                const result = await res.json();
+                const formSelect = document.getElementById('categorySelect');
+                const filterSelect = document.getElementById('filterCategory');
+                formSelect.innerHTML = '<option value="">-- Không phân loại --</option>';
+                filterSelect.innerHTML = '<option value="">Tất cả ghi chú</option>';
+                
+                if (result.data) {
+                    result.data.forEach(cat => {
+                        formSelect.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+                        filterSelect.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+                    });
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadNotes() {
+            const user = getLoggedUser();
+            if (!user) return;
+
+            const notesDiv = document.getElementById('notes');
+            const filterValue = document.getElementById('filterCategory').value;
+            let url = `/notes?user_id=${user.id}`;
+            if (filterValue) url += `&category_id=${filterValue}`;
+
+            try {
+                const res = await fetch(url);
+                const result = await res.json();
+                notesDiv.innerHTML = '';
+                
+                if (result.data && result.data.length > 0) {
+                    result.data.forEach(n => {
+                        const catTag = n.category_name ? `<span class="category-tag">${n.category_name}</span>` : '';
+                        notesDiv.innerHTML += `
+                            <div class="note-card">
+                                <b>${n.title || 'Không có tiêu đề'}</b> ${catTag}
+                                <p>${n.content || ''}</p>
+                                <div class="action-buttons">
+                                    <button class="btn-action btn-edit" onclick="startEdit(${n.id}, '${escapeJS(n.title)}', '${escapeJS(n.content)}', '${n.category_id || ''}')">Sửa</button>
+                                    <button class="btn-action btn-delete" onclick="deleteNote(${n.id})">Xóa</button>
+                                </div>
+                            </div>`;
+                    });
+                } else {
+                    notesDiv.innerHTML = '<p>Không tìm thấy ghi chú nào.</p>';
+                }
+            } catch (e) { notesDiv.innerHTML = '<p style="color: red;">Lỗi kết nối máy chủ.</p>'; }
+        }
+
+        async function handleSubmit() {
+            const user = getLoggedUser();
+            if (!user) return;
+
+            const title = document.getElementById('title').value;
+            const content = document.getElementById('content').value;
+            const catId = document.getElementById('categorySelect').value;
+            if (!title.trim()) return alert('Vui lòng nhập tiêu đề!');
+
+            const payload = {
+                user_id: user.id,
+                title: title, content: content,
+                category_id: catId ? parseInt(catId) : null
+            };
+
+            try {
+                let res;
+                if (currentEditNoteId === null) {
+                    res = await fetch('/notes', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+                } else {
+                    res = await fetch(`/notes/${currentEditNoteId}`, {
+                        method: 'PUT', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ title: payload.title, content: payload.content, category_id: payload.category_id })
+                    });
+                }
+                if (res.ok) { resetForm(); loadNotes(); } 
+                else { alert('Thất bại!'); }
+            } catch (e) { alert('Lỗi kết nối mạng!'); }
+        }
+
+        function startEdit(id, title, content, categoryId) {
+            currentEditNoteId = id;
+            document.getElementById('formTitle').textContent = "Sửa Ghi Chú";
+            document.getElementById('btnSubmit').textContent = "Cập Nhật";
+            document.getElementById('btnCancel').style.display = "block";
+            document.getElementById('title').value = title;
+            document.getElementById('content').value = content;
+            document.getElementById('categorySelect').value = categoryId;
+            document.querySelector('.form-box').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            currentEditNoteId = null;
+            document.getElementById('formTitle').textContent = "Tạo Ghi Chú Mới";
+            document.getElementById('btnSubmit').textContent = "Lưu Ghi Chú";
+            document.getElementById('btnCancel').style.display = "none";
+            document.getElementById('title').value = '';
+            document.getElementById('content').value = '';
+            document.getElementById('categorySelect').value = '';
+        }
+
+        async function deleteNote(noteId) {
+            if (!confirm('Bạn có chắc chắn muốn xóa ghi chú này không?')) return;
+            try {
+                const res = await fetch(`/notes/${noteId}`, { method: 'DELETE' });
+                if (res.ok) {
+                    if (currentEditNoteId === noteId) resetForm();
+                    loadNotes();
+                } else alert('Xóa thất bại!');
+            } catch (e) { alert('Lỗi mạng!'); }
+        }
+
+        function escapeJS(str) { return str.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r'); }
+
+        async function initApp() {
+            await loadCategories();
+            await loadNotes();
+        }
+
+        // Khởi động
+        checkAuthState();
+    </script>
+</body>
+</html>
