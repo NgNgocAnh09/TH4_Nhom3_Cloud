@@ -4,6 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import Optional
+import requests
 
 app = FastAPI()
 
@@ -161,3 +162,18 @@ def delete_note(note_id: int):
             return {"status": "success"}
     finally:
         conn.close()
+
+
+    
+
+from fastapi import HTTPException
+from zoho_mail import get_zoho_messages  # Import hàm từ file mới tạo
+
+@app.get("/sync-zoho-mail")
+def sync_zoho_mail():
+    mail_data = get_zoho_messages()
+    
+    if not mail_data:
+        raise HTTPException(status_code=500, detail="Không thể lấy dữ liệu từ hệ thống Zoho Mail")
+        
+    return mail_data
