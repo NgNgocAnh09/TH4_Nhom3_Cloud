@@ -4,31 +4,122 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart Note</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: Arial, sans-serif; background: #f4f6f9; padding: 20px; margin: 0; }
+        :root {
+            --bg: #f7f3ec;
+            --bg-accent: #fff5e6;
+            --card: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --primary: #0f766e;
+            --primary-strong: #115e59;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --border: #e5e7eb;
+            --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+            --shadow-soft: 0 4px 12px rgba(15, 23, 42, 0.06);
+        }
+
+        [data-theme="dark"] {
+            --bg: #0f172a;
+            --bg-accent: #111827;
+            --card: #111827;
+            --text: #e5e7eb;
+            --muted: #9ca3af;
+            --primary: #14b8a6;
+            --primary-strong: #0d9488;
+            --danger: #f87171;
+            --warning: #fbbf24;
+            --border: #1f2937;
+            --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+            --shadow-soft: 0 6px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            background: radial-gradient(circle at top left, var(--bg-accent), var(--bg));
+            color: var(--text);
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+        }
         .container { display: flex; gap: 20px; max-width: 1200px; margin: 0 auto; }
-        .form-box, .list-box, .auth-box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .auth-box { max-width: 400px; margin: 50px auto; text-align: center; }
-        input, textarea, select, button { width: 100%; margin-bottom: 15px; padding: 12px; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; font-size: 14px; }
-        button { background: #3498db; color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.2s; }
-        button:hover { background: #2980b9; }
+        .form-box, .list-box, .auth-box {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 14px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+        .auth-box { max-width: 420px; margin: 60px auto; text-align: center; }
+        input, textarea, select, button {
+            width: 100%;
+            margin-bottom: 15px;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            font-size: 14px;
+        }
+        input::placeholder, textarea::placeholder { color: var(--muted); }
+        button {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            box-shadow: var(--shadow-soft);
+        }
+        button:hover { background: var(--primary-strong); transform: translateY(-1px); }
         .form-box, .list-box { width: 50%; }
-        .filter-section { margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
-        .filter-section select { margin-bottom: 0; width: auto; min-width: 200px; }
-        .note-card { border-left: 4px solid #3498db; padding: 15px; margin-bottom: 12px; background: #f9f9f9; border-radius: 4px; position: relative; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
-        .note-card b { font-size: 16px; color: #2c3e50; display: block; margin-bottom: 5px; padding-right: 120px; }
-        .note-card p { font-size: 14px; color: #555; margin-top: 5px; white-space: pre-wrap; }
-        .category-tag { display: inline-block; background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
-        .action-buttons { position: absolute; right: 15px; top: 15px; display: flex; gap: 5px; }
-        .btn-action { width: auto; padding: 6px 12px; font-size: 12px; margin: 0; border-radius: 4px; }
-        .btn-edit { background: #f1c40f; color: #333; }
-        .btn-delete { background: #e74c3c; }
-        .btn-cancel { background: #95a5a6; margin-top: -5px; }
-        .nav-bar { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto 20px auto; background: white; padding: 15px 20px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        .nav-bar button { width: auto; margin: 0; background: #e74c3c; }
+        .filter-section { margin-bottom: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .filter-section select, .filter-section input { margin-bottom: 0; width: auto; min-width: 200px; }
+        .filter-section .compact { min-width: 160px; }
+        .note-card {
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            margin-bottom: 12px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 10px;
+            position: relative;
+            box-shadow: var(--shadow-soft);
+            transition: transform 0.2s;
+        }
+        [data-theme="dark"] .note-card { background: rgba(17, 24, 39, 0.9); }
+        .note-card:hover { transform: translateY(-2px); }
+        .note-card b { font-size: 16px; color: var(--text); display: block; margin-bottom: 5px; padding-right: 160px; }
+        .note-card p { font-size: 14px; color: var(--muted); margin-top: 6px; white-space: pre-wrap; }
+        .note-card.pinned { border-left-color: var(--warning); }
+        .category-tag { display: inline-block; background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+        .pin-tag { display: inline-flex; align-items: center; gap: 4px; background: rgba(245, 158, 11, 0.15); color: var(--warning); padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; margin-left: 6px; }
+        .action-buttons { position: absolute; right: 15px; top: 12px; display: flex; gap: 6px; }
+        .btn-action { width: auto; padding: 6px 10px; font-size: 12px; margin: 0; border-radius: 6px; }
+        .btn-edit { background: var(--warning); color: #1f2937; }
+        .btn-delete { background: var(--danger); }
+        .btn-pin { background: #0ea5e9; }
+        .btn-cancel { background: #94a3b8; margin-top: -5px; }
+        .nav-bar {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            max-width: 1200px; margin: 0 auto 20px auto; background: var(--card);
+            padding: 15px 20px; border-radius: 14px; box-shadow: var(--shadow); border: 1px solid var(--border);
+        }
+        .nav-actions { display: flex; align-items: center; gap: 10px; }
+        .nav-bar button { width: auto; margin: 0; }
+        .theme-toggle { background: transparent; color: var(--text); border: 1px solid var(--border); }
+        .stats { background: var(--bg-accent); padding: 12px; border-radius: 12px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+        [data-theme="dark"] .stats { background: rgba(15, 23, 42, 0.7); }
+        .stats strong { color: var(--text); }
         @media (max-width: 768px) {
             .container { flex-direction: column; }
             .form-box, .list-box { width: 100%; }
+            .note-card b { padding-right: 0; }
+            .action-buttons { position: static; margin-top: 10px; }
         }
     </style>
 </head>
@@ -52,9 +143,10 @@
 
     <div id="appSection" style="display: none;">
         <div class="nav-bar">
-            <h2 style="margin: 0; color: #2c3e50;">📝 Smart Note</h2>
-            <div style="display: flex; align-items: center; gap: 15px;">
-                <span id="welcomeText" style="font-weight: bold; color: #3498db;"></span>
+            <h2 style="margin: 0;">📝 Smart Note</h2>
+            <div class="nav-actions">
+                <span id="welcomeText" style="font-weight: 700; color: var(--primary);"></span>
+                <button class="theme-toggle" onclick="toggleTheme()">Đổi theme</button>
                 <button onclick="logout()">Đăng xuất</button>
             </div>
         </div>
@@ -72,9 +164,16 @@
 
             <div class="list-box">
                 <div class="filter-section">
-                    <label style="font-weight: bold; color: #333;">Lọc:</label>
+                    <label style="font-weight: 700;">Lọc:</label>
                     <select id="filterCategory" onchange="loadNotes()"><option value="">Tất cả ghi chú</option></select>
+                    <input id="searchInput" type="text" placeholder="Tìm theo tiêu đề hoặc nội dung..." oninput="renderNotes()">
+                    <select id="sortSelect" class="compact" onchange="renderNotes()">
+                        <option value="newest">Mới nhất</option>
+                        <option value="oldest">Cũ nhất</option>
+                        <option value="title">A-Z</option>
+                    </select>
                 </div>
+                <div class="stats" id="statsBox">Thống kê: ...</div>
                 <h3>Danh Sách Ghi Chú</h3>
                 <div id="notes">Đang tải dữ liệu...</div>
             </div>
@@ -85,12 +184,44 @@
         // --- QUẢN LÝ TRẠNG THÁI ---
         let currentEditNoteId = null;
         let isLoginMode = true;
+        let allNotes = [];
+
+        const THEME_KEY = 'smartnote_theme';
+        const PINNED_KEY = 'smartnote_pinned';
 
         // Lấy thông tin user đang đăng nhập từ bộ nhớ trình duyệt
         function getLoggedUser() {
             const uid = localStorage.getItem('user_id');
             const uname = localStorage.getItem('display_name');
-            return uid ? { id: parseInt(uid), name: uname } : null;
+            return uid ? { id: parseInt(uid, 10), name: uname } : null;
+        }
+
+        function getTheme() {
+            return localStorage.getItem(THEME_KEY) || 'light';
+        }
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+        }
+
+        function toggleTheme() {
+            const nextTheme = getTheme() === 'light' ? 'dark' : 'light';
+            localStorage.setItem(THEME_KEY, nextTheme);
+            applyTheme(nextTheme);
+        }
+
+        function getPinnedSet() {
+            try {
+                const raw = localStorage.getItem(PINNED_KEY);
+                const ids = raw ? JSON.parse(raw) : [];
+                return new Set(Array.isArray(ids) ? ids : []);
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function setPinnedSet(pinnedSet) {
+            localStorage.setItem(PINNED_KEY, JSON.stringify(Array.from(pinnedSet)));
         }
 
         // --- AUTHENTICATION (ĐĂNG NHẬP / ĐĂNG KÝ) ---
@@ -191,25 +322,81 @@
             try {
                 const res = await fetch(url);
                 const result = await res.json();
-                notesDiv.innerHTML = '';
-                
-                if (result.data && result.data.length > 0) {
-                    result.data.forEach(n => {
-                        const catTag = n.category_name ? `<span class="category-tag">${n.category_name}</span>` : '';
-                        notesDiv.innerHTML += `
-                            <div class="note-card">
-                                <b>${n.title || 'Không có tiêu đề'}</b> ${catTag}
-                                <p>${n.content || ''}</p>
-                                <div class="action-buttons">
-                                    <button class="btn-action btn-edit" onclick="startEdit(${n.id}, '${escapeJS(n.title)}', '${escapeJS(n.content)}', '${n.category_id || ''}')">Sửa</button>
-                                    <button class="btn-action btn-delete" onclick="deleteNote(${n.id})">Xóa</button>
-                                </div>
-                            </div>`;
-                    });
-                } else {
-                    notesDiv.innerHTML = '<p>Không tìm thấy ghi chú nào.</p>';
+                allNotes = result.data || [];
+                renderNotes();
+            } catch (e) {
+                notesDiv.innerHTML = '<p style="color: red;">Lỗi kết nối máy chủ.</p>';
+            }
+        }
+
+        function renderNotes() {
+            const notesDiv = document.getElementById('notes');
+            const searchValue = document.getElementById('searchInput').value.trim().toLowerCase();
+            const sortValue = document.getElementById('sortSelect').value;
+            const pinnedSet = getPinnedSet();
+
+            let filtered = allNotes.filter(n => {
+                if (!searchValue) return true;
+                const title = (n.title || '').toLowerCase();
+                const content = (n.content || '').toLowerCase();
+                return title.includes(searchValue) || content.includes(searchValue);
+            });
+
+            filtered.sort((a, b) => {
+                const aPinned = pinnedSet.has(a.id) ? 1 : 0;
+                const bPinned = pinnedSet.has(b.id) ? 1 : 0;
+                if (aPinned !== bPinned) return bPinned - aPinned;
+
+                if (sortValue === 'title') {
+                    return (a.title || '').localeCompare(b.title || '');
                 }
-            } catch (e) { notesDiv.innerHTML = '<p style="color: red;">Lỗi kết nối máy chủ.</p>'; }
+                if (sortValue === 'oldest') {
+                    return a.id - b.id;
+                }
+                return b.id - a.id;
+            });
+
+            notesDiv.innerHTML = '';
+            if (filtered.length > 0) {
+                filtered.forEach(n => {
+                    const catTag = n.category_name ? `<span class="category-tag">${n.category_name}</span>` : '';
+                    const pinTag = pinnedSet.has(n.id) ? '<span class="pin-tag">📌 Ghim</span>' : '';
+                    const cardClass = pinnedSet.has(n.id) ? 'note-card pinned' : 'note-card';
+                    const pinLabel = pinnedSet.has(n.id) ? 'Bỏ ghim' : 'Ghim';
+
+                    notesDiv.innerHTML += `
+                        <div class="${cardClass}">
+                            <b>${n.title || 'Không có tiêu đề'} ${pinTag}</b> ${catTag}
+                            <p>${n.content || ''}</p>
+                            <div class="action-buttons">
+                                <button class="btn-action btn-pin" onclick="togglePin(${n.id})">${pinLabel}</button>
+                                <button class="btn-action btn-edit" onclick="startEdit(${n.id}, '${escapeJS(n.title)}', '${escapeJS(n.content)}', '${n.category_id || ''}')">Sửa</button>
+                                <button class="btn-action btn-delete" onclick="deleteNote(${n.id})">Xóa</button>
+                            </div>
+                        </div>`;
+                });
+            } else {
+                notesDiv.innerHTML = '<p>Không tìm thấy ghi chú nào.</p>';
+            }
+
+            renderStats(filtered);
+        }
+
+        function renderStats(notes) {
+            const statsBox = document.getElementById('statsBox');
+            const total = notes.length;
+            const byCategory = {};
+            notes.forEach(n => {
+                const key = n.category_name || 'Không phân loại';
+                byCategory[key] = (byCategory[key] || 0) + 1;
+            });
+            const parts = Object.entries(byCategory)
+                .sort((a, b) => b[1] - a[1])
+                .map(([name, count]) => `${name}: ${count}`)
+                .slice(0, 4)
+                .join(' | ');
+
+            statsBox.innerHTML = `<strong>Tổng: ${total}</strong>${parts ? ' • ' + parts : ''}`;
         }
 
         async function handleSubmit() {
@@ -261,6 +448,7 @@
             document.getElementById('title').value = '';
             document.getElementById('content').value = '';
             document.getElementById('categorySelect').value = '';
+            clearDraft();
         }
 
         async function deleteNote(noteId) {
@@ -274,14 +462,77 @@
             } catch (e) { alert('Lỗi mạng!'); }
         }
 
-        function escapeJS(str) { return str.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r'); }
+        function escapeJS(str) {
+            return (str || '')
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/"/g, '\\"')
+                .replace(/\n/g, '\\n')
+                .replace(/\r/g, '\\r');
+        }
+
+        function togglePin(noteId) {
+            const pinned = getPinnedSet();
+            if (pinned.has(noteId)) pinned.delete(noteId);
+            else pinned.add(noteId);
+            setPinnedSet(pinned);
+            renderNotes();
+        }
+
+        function getDraftKey(userId) {
+            return `draft_note_${userId}`;
+        }
+
+        function saveDraft() {
+            const user = getLoggedUser();
+            if (!user) return;
+            const payload = {
+                title: document.getElementById('title').value,
+                content: document.getElementById('content').value,
+                category_id: document.getElementById('categorySelect').value
+            };
+            localStorage.setItem(getDraftKey(user.id), JSON.stringify(payload));
+        }
+
+        function restoreDraft() {
+            const user = getLoggedUser();
+            if (!user) return;
+            const raw = localStorage.getItem(getDraftKey(user.id));
+            if (!raw) return;
+            try {
+                const draft = JSON.parse(raw);
+                if (draft.title) document.getElementById('title').value = draft.title;
+                if (draft.content) document.getElementById('content').value = draft.content;
+                if (draft.category_id !== undefined) document.getElementById('categorySelect').value = draft.category_id;
+            } catch (e) {
+                clearDraft();
+            }
+        }
+
+        function clearDraft() {
+            const user = getLoggedUser();
+            if (!user) return;
+            localStorage.removeItem(getDraftKey(user.id));
+        }
+
+        function setupDraftAutoSave() {
+            const titleInput = document.getElementById('title');
+            const contentInput = document.getElementById('content');
+            const categoryInput = document.getElementById('categorySelect');
+            [titleInput, contentInput, categoryInput].forEach(el => {
+                el.addEventListener('input', saveDraft);
+            });
+        }
 
         async function initApp() {
             await loadCategories();
             await loadNotes();
+            restoreDraft();
+            setupDraftAutoSave();
         }
 
         // Khởi động
+        applyTheme(getTheme());
         checkAuthState();
     </script>
 </body>
